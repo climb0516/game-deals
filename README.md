@@ -268,7 +268,7 @@ PS 游戏详情扩展，前端打开详情时才读：
 awards.json     { "checked": "核对日期", "shows": { "tga": { "name", "full", "url" }, "gja": … }, "cats": { "goty": "年度游戏", … },      // cats 的顺序就是显示顺序
                   "events": [ { "show": "tga", "year": 2026, "src": [["维基百科", "网址"], …],
                                 "awards": [ { "k": "goty", "g": "游戏英文名", "en": "奖项原名", "who": "演员（角色）", "nom": ["其余提名"] } ] } ],
-                  "games": { "游戏英文名": { "cn": "中文名", "ps": 1, "ids": { "港服商品编号": "PS4 PS5" }, "dlc": 1, "note": "说明", "nomc": 1 } } }    // nomc：Metacritic 对到的是别的版本，不显示分数
+                  "games": { "游戏英文名": { "cn": "中文名", "ps": 1, "ids": { "港服商品编号": "PS4 PS5" }, "dlc": 1, "note": "说明", "nomc": 1 } } }    // nomc：Metacritic 分数属于别的版本（如用本体代替的扩展内容），列表不显示
 ps_awards.json  { "updated": "…", "games": { "游戏英文名": { 同 data.json 的 deals，免费的 price 为 0 } } }
 ```
 

@@ -924,7 +924,7 @@ function awInit(st, prices) {
     if (x) {
       x = { ...x, url: psUrl(x.id) };
       if (!live(x)) { Object.assign(x, { price: x.base, pct: 0, end: null, plus_price: null, lv: 0, since: null }); x.vars = (x.vars || []).map(v => ({ ...v, price: v.base, pct: 0 })); }   // 抓取后才到期的折扣
-      if (g.nomc) x.mc = null;            // Metacritic 上对到的是别的版本（最终幻想 XIV 的 2010 年初版）
+      if (g.nomc) x.mc = null;            // 分数属于别的版本：用本体代替的扩展内容、最终幻想 XIV 的 2010 年初版
       (AWID[x.id] = AWID[x.id] || []).push(key);
     }
     AWG[key] = { key, ...g, x: x || null, wins: [], noms: [] };
