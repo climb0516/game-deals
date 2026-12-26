@@ -324,7 +324,6 @@
       .ovw { padding: 14px; } .ovg { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .ovg a { grid-column: span 2; padding: 10px 12px; } .ovg a:nth-child(-n+2) { grid-column: span 3; }
       .ovg b { font-size: 22px; } .ovg small { display: none; }
       .flt .sel { flex: 1 1 28%; min-width: 0; } .flt .cnt { flex-basis: 100%; margin-left: 0; }
-      .pgrid .pc:nth-child(n+10) { display: none; }               /* 3 列只放 9 个，不留单个 */
       .pc .pr s { display: none; }
       .sh { flex-wrap: wrap; row-gap: 2px; } .sh h2 { font-size: 17px; white-space: nowrap; } .sh small { order: 3; flex-basis: 100%; }
       .hero { grid-auto-rows: 130px; } .hc .ov { padding: 30px 12px 10px; } .hc .ov b { font-size: 14px; } .hc:first-child .ov b { font-size: 20px; }
@@ -335,6 +334,44 @@
       .jrow { grid-template-columns: 100px minmax(0, 1fr); } .jc { width: 100px; height: 100px; }
       .scs, .rv { grid-template-columns: 1fr; }
       .psm { padding: 0; place-items: end center; } .pss { max-height: 92vh; border-radius: 16px 16px 0 0; }
+    }
+
+    /* 想买清单 */
+    .hb { position: absolute; left: 7px; bottom: 7px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; line-height: 1; color: #fff; background: rgba(0,0,0,.6); }
+    .hb::before { content: "♡"; } .hb.on::before { content: "♥"; }
+    .hb:hover { background: rgba(0,0,0,.72); } .hb.on { color: #ff5c8a; }
+    .hc .hb { left: auto; bottom: auto; right: 10px; top: 10px; }
+    .jc { position: relative; }
+    .psa .wb { flex: 0 1 auto; } .psa .wb.on { color: #ec4899; border-color: #ec4899; }
+    #wishBox:not(:empty) { margin-bottom: 22px; }
+    .wline { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; font-size: 13px; color: var(--text-2); }
+    .wline b { color: var(--text-1); } .wline i { font-style: normal; color: #ec4899; }
+    .jm.wm { color: var(--warn); font-weight: 600; white-space: normal; }
+    .ovw header a { margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap; } .ovw header a i { font-style: normal; color: #ec4899; }
+    .ovg.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ovg a.zero b { color: var(--text-3); font-weight: 600; } .ovg a.zero span { color: var(--text-3); font-weight: 500; }
+    /* 只在窄屏出现：大促倒计时条、百元内高分、折叠按钮（桌面在右栏 / 全部展开） */
+    .ovs, .mcap, .fdb { display: none; }
+    @media (max-width: 980px) {
+      #psBox { display: none; }
+      .ovs { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 9px 12px; margin-bottom: 10px; border-radius: 12px; font-size: 12.5px; color: var(--text-2); background: color-mix(in srgb, var(--warn) 13%, transparent); }
+      .ovs b { font-size: 17px; font-weight: 800; color: var(--warn); }
+      .ovw .insale { display: none; }
+      .mcap { display: block; margin-top: 14px; padding: 4px 16px; }
+    }
+    @media (max-width: 760px) {
+      .ovg.n4 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ovg.n4 a { grid-column: span 3; }
+      #wishBox .jrow:nth-child(n+4) { display: none; }
+      .pgrid .pc:nth-child(n+7) { display: none; }                /* 3 列 2 行 */
+      .chart { padding: 10px 14px; } .chart h4, .tl h4 { align-items: center; margin-bottom: 0; }
+    }
+    @media (max-width: 980px) {
+      .fdb { display: inline-block; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 0 6px 14px; }
+      .fdb::after { content: "展开 ▾"; } .open > * > .fdb::after { content: "收起 ▴"; }
+      .chart h4 a, .tl h4 a { margin-left: auto; }
+      .k0:not(.open) > .ci, .k0:not(.open) > .fdc, .k3:not(.open) > .ci:nth-of-type(n+4), .k3:not(.open) > .ti:nth-of-type(n+4) { display: none; }
+      .mcap h4, .srcw h3 { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin: 0; }
+      .mcap h4 small { color: var(--text-3); font-weight: 500; font-size: 12px; margin-left: 6px; }
     }
 
     /* 列表行 */
@@ -466,10 +503,10 @@
           <button class="btn" id="copySub">复制链接</button>
         </div>
       </div>
-      <div class="panel widget">
-        <h3>数据来源</h3>
-        <div id="sources"></div>
-        <p class="muted" style="margin-top:10px" id="srcNote">价格为 Steam 国区 / Epic 国区人民币，以商店页为准。「史低」= 美区当前价已到 CheapShark 记录的历史最低；「国区新低」= 本站记录 ≥ 7 天以来的最低价。</p>
+      <div class="panel widget srcw k0">
+        <h3><span>数据来源</span><button class="fdb" data-fd="src" aria-label="展开或收起数据来源"></button></h3>
+        <div class="fdc" id="sources"></div>
+        <p class="muted fdc" style="margin-top:10px" id="srcNote">价格为 Steam 国区 / Epic 国区人民币，以商店页为准。「史低」= 美区当前价已到 CheapShark 记录的历史最低；「国区新低」= 本站记录 ≥ 7 天以来的最低价。</p>
       </div>
     </aside>
   </div>
@@ -480,19 +517,20 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('gd.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('gd.' + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem('gd.' + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 const SITE = 'https://climb0516.github.io/game-deals/';
 const VIEWS = ['ps', 'free', 'steam', 'sales', 'console'];
 const hashView = () => location.hash.slice(1).split('/')[0];   // #ps/deal/low → ps
 
-let DATA = null, DEALS = [];             // DEALS：港服全部折扣 = data.json 前 600 款 + ps_deals.json 其余
+let DATA = null, DEALS = [], ALL = [];   // DEALS：港服全部折扣商品 = data.json 前 600 款 + ps_deals.json 其余；ALL：同一游戏的不同版本并成一条
 const state = {
   view: VIEWS.includes(hashView()) ? hashView() : store.get('view2', 'ps'),
   psSort: store.get('psSort', 'hot'), psShown: 30, psF: store.get('psF', {}),
   plat: 'all', loot: store.get('loot', false),
   price: store.get('price', 0), disc: store.get('disc', 0), rate: store.get('rate', 0),
   sort: store.get('sort', 'rank'), lowOnly: store.get('lowOnly', false), shown: 60,
+  wish: store.get('wish', []), open: {},   // 想买清单（只存这个浏览器）；窄屏展开的区块
 };
 
 // ── 时间工具 ──
@@ -611,7 +649,99 @@ const psUrl = id => 'https://store.playstation.com/zh-hans-hk/product/' + id;
 const nkey2 = n => nkey(n).replace(/ps4|ps5|&/g, '');
 // 官方会员页按商店编号（cid）对应，价格详情在抓取时已带上；拿不到编号的只认名字完全一致的，不猜
 function psFind(name) { const k = nkey2(name); return k ? Object.values(DATA.ps_hk || {}).flat().find(x => x && x.name && nkey2(x.name) === k) || null : null; }
+// ── 同一游戏的不同版本（PS4 / PS5、标准 / 豪华、语言）只出现一次 ──
+// 商店的游戏编号 cid 相同算同一款，但合集常让几部作品共用编号（ROCKMAN EXE 合集 1 / 2），所以名字里的数字或中文开头不同的不并
+const ROMAN = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16 };
+const GI = new WeakMap();
+function gi(x) {
+  let g = GI.get(x); if (g) return g;
+  const n = (x.name || '').replace(/[™®©]/g, '').normalize('NFKC').toLowerCase()
+    .replace(/ps\s?vr2?/g, ' ').replace(/ps\s?[45]\s*(版|和|[&\/、|]\s*(?=ps))?/g, ' ');
+  const nums = (n.match(/\d+|(?<![a-z])[ivx]+(?![a-z])/g) || []).map(t => ROMAN[t] || +t).filter(t => t > 0);
+  const key = n.replace(/[\s:·・《》()\-–—|\[\]'’~]/g, '');
+  g = { key, num: [...new Set(nums)].sort((a, b) => a - b).join(), head: (key.match(/^[\u4e00-\u9fff]{2}/) || [''])[0] };
+  GI.set(x, g); return g;
+}
+function same(a, b) {
+  if (a.id && a.id === b.id) return true;
+  const A = gi(a), B = gi(b);
+  if (a.cid && a.cid === b.cid) return A.num === B.num && (!A.head || !B.head || A.head === B.head);
+  // 编号不同但名字一样：平台不重叠才算（女神异闻录5 皇家版 PS4 / PS5），重叠的可能只是重名
+  return !!A.key && A.key === B.key && !!a.platforms?.length && !!b.platforms?.length && !a.platforms.some(p => b.platforms.includes(p));
+}
+function groups(list) {
+  const out = [], idx = new Map(), add = (k, g) => { const l = idx.get(k); l ? l.push(g) : idx.set(k, [g]); };
+  for (const x of list) {
+    const c = 'c' + (x.cid || x.id), n = 'n' + gi(x).key;
+    let g = [...(idx.get(c) || []), ...(idx.get(n) || [])].find(g => same(g[0], x));
+    if (g) g.push(x); else { g = [x]; out.push(g); }
+    add(c, g); add(n, g);
+  }
+  return out;
+}
+const isPS5 = x => (x.platforms || []).includes('PS5');
+// 留哪个版本：有中文的优先，再选便宜的，同价选有 PS5 版的
+const pick = g => g.reduce((a, b) => ((!a.zh - !b.zh) || ((a.price ?? 1e9) - (b.price ?? 1e9)) || (isPS5(b) - isPS5(a))) > 0 ? b : a);
+const uniq = list => groups(list).map(pick);
+// 每个版本的详情里列出其余版本
+function linkVars(list) {
+  for (const g of groups(list)) {
+    if (g.length < 2) continue;
+    const every = g.flatMap(x => [x, ...(x.vars || []).map(v => ({ ...v, name: x.name, platforms: x.platforms }))])
+      .map(({ id, name, lang, zh, platforms, price, base, pct }) => ({ id, name, lang, zh, platforms, price, base, pct })).sort((a, b) => a.price - b.price);
+    g.forEach(x => { x.vars = every.filter(v => v.id !== x.id).slice(0, 6); });
+  }
+}
+// 首页精选里同一系列只放一款（Red Dead Redemption 1 / 2），列表页照常都列
+const series = x => (x.en || x.name).replace(/[™®]/g, '').normalize('NFKC').toLowerCase().replace(/ps[45].*$/, '').replace(/[\s:]+(\d+|[ivx]+)\s*$/, '').trim();
+const oneSeries = list => { const seen = new Set(); return list.filter(x => { const k = series(x); return !seen.has(k) && seen.add(k); }); };
+
+// ── 想买清单：存游戏编号和加入时的价格，展示时用最新数据 ──
+const wished = x => state.wish.some(w => same(w, x));
+const live = x => !x.end || ms(x.end) > Date.now();
+function wishItems() {
+  const lists = Object.entries(DATA.ps_hk || {}).filter(([k, v]) => k !== 'deals' && Array.isArray(v)).flatMap(([, v]) => v);
+  return state.wish.map(w => {
+    const ds = DEALS.filter(x => live(x) && same(w, x));
+    const x = ds.find(d => d.id === w.id) || (ds.length ? pick(ds) : lists.find(l => l.id === w.id) || lists.find(l => same(w, l)));
+    // 现在没有数据的：用加入时存的名字封面，价格只能给原价
+    const o = x ? { ...x } : { ...w, price: w.base ?? w.price, pct: 0 };
+    if (!live(o)) Object.assign(o, { price: o.base ?? o.price, pct: 0, end: null, plus_price: null });
+    const cut = x && x.id === w.id && w.price > 0 && o.price < w.price ? w.price - o.price : 0;
+    return { ...o, w: true, cut, hit: o.pct > 0 || cut > 0 };
+  }).sort((a, b) => b.hit - a.hit || (a.end || '9').localeCompare(b.end || '9'));
+}
+const heart = (x, i) => { const on = wished(x); return `<button class="hb${on ? ' on' : ''}" data-wish="${i}" aria-pressed="${on}" aria-label="${on ? '移出' : '加入'}想买清单"></button>`; };
+function wishToggle(x) {
+  const on = wished(x);
+  state.wish = on ? state.wish.filter(w => !same(w, x))
+    : [{ id: x.id, cid: x.cid, name: x.name, cover: x.cover || x.img || '', poster: x.poster || '', price: x.price ?? null, base: x.base ?? x.price ?? null, platforms: x.platforms || [], zh: !!x.zh, url: x.url || '', at: Date.now() }, ...state.wish];
+  const ok = store.set('wish', state.wish);
+  toast(!ok ? '浏览器不允许保存，关掉页面后清单会丢' : on ? '已移出想买清单' : '已加入想买清单，打折时首页置顶提示');
+  wishSync();
+}
+function wishSync() {
+  const [, group] = location.hash.split('/');
+  if (state.view !== 'ps') return;
+  if (group === 'wish') renderPs();
+  else {
+    const root = group && PSL ? PSL.view : $('#view-ps');           // 列表层打开时 REG 是列表的，首页关层时会重画
+    root.querySelectorAll('[data-wish]').forEach(b => { const x = REG[+b.dataset.wish]; if (x) b.outerHTML = heart(x, +b.dataset.wish); });
+    if (!group) renderWishBox();
+  }
+  if (!$('#psModal').hidden) { const y = $('#psSheet').scrollTop; psSheet(); $('#psSheet').scrollTop = y; }
+}
+function renderWishBox() {
+  const box = $('#wishBox'), n = $('#wishN'); if (!box) return;
+  const all = wishItems(), hit = all.filter(x => x.hit);
+  if (n) n.textContent = all.length;
+  box.innerHTML = !all.length ? '' : hit.length
+    ? sh('想买清单有折扣', `${hit.length} 款正在打折或降价`, '#ps/wish/all', `全部 ${all.length} 款 →`) + `<div class="jlist">${hit.slice(0, 6).map(psRow).join('')}</div>`
+    : `<a class="panel wline" href="#ps/wish/all"><span><i>♥</i> 想买清单 <b>${all.length}</b> 款，暂时都没打折</span><span>查看 →</span></a>`;
+}
+
 const PS_GROUPS = {
+  wish: ['我的清单', [['all', '全部'], ['sale', '正在打折']]],
   plus: ['PS Plus 会员', [['monthly', '每月会免'], ['catalog', '目录新增'], ['more', '会员再省'], ['incat', '目录内打折']]],
   deal: ['港服折扣', [['all', '全部'], ['fresh', '新开折扣'], ['low', '低价'], ['soon', '即将结束'], ['top', '高分好价'], ['big', '5 折以下'], ['plus', '会员再省']]],
   hot: ['正在流行', [['top_sales', '畅销'], ['top_downloads', '最多下载'], ['f2p', '免费游玩']]],
@@ -627,6 +757,11 @@ const memberSave = x => x.plus_price || x.plus_more;
 const chgTag = x => !isFresh(x) ? '' : (x.chg === 'cut' ? '又降了' : ago(x.since) ? `${['', '昨天', '前天'][ago(x.since)]}新增` : '今天新增');
 const lvTxt = x => x.lv === 2 ? '史低' : x.lv === 1 ? '记录内最低' : '';
 function psList(group, sub) {
+  if (group === 'wish') { const l = wishItems(); return sub === 'sale' ? l.filter(x => x.hit) : l; }
+  return group === 'plus' && (sub === 'monthly' || sub === 'catalog') ? psRaw(group, sub) : uniq(psRaw(group, sub));
+}
+// 没合并版本的原始列表：列表页先筛选再合并，否则筛 PS5 时会漏掉被 PS4 版代表的游戏
+function psRaw(group, sub) {
   const P = DATA.ps_hk || {}, plus = DATA.ps_plus_hk || {}, on = DEALS;
   if (group === 'plus') {
     if (sub === 'incat') return on.filter(x => x.catalog);
@@ -674,26 +809,29 @@ const lvTag = x => x.lv === 2 ? '<span class="t-low2">史低</span>' : x.lv === 
 const freshTag = x => chgTag(x) ? `<span class="${x.chg === 'cut' ? 't-cut' : 't-new'}">${chgTag(x)}</span>` : '';
 const plusSave = x => x.plus_price ? `会员 ${hk(x.plus_price)}` : x.plus_more ? `会员再省 ${x.plus_more}% 以上` : '';
 // 同名的其他版本里有更便宜的，提示一下（没中文的要说明）
-const varTip = x => { const v = (x.vars || [])[0]; return v && v.price < x.price ? `另一版本 ${hk(v.price)}${x.zh && !v.zh ? '（未标中文）' : ''}` : ''; };
+const varTip = x => { const v = (x.vars || [])[0], p5 = !isPS5(x) && (x.vars || []).find(v => (v.platforms || []).includes('PS5') && (v.zh || !x.zh));
+  return v && v.price < x.price ? `另一版本 ${hk(v.price)}${x.zh && !v.zh ? '（未标中文）' : ''}` : p5 ? `PS5 版 ${hk(p5.price)}` : ''; };
 function psRow(x) {
-  const tags = [freshTag(x), lvTag(x), x.mc != null ? `<span class="t-mc ${scls(x.mc)}">MC ${x.mc}</span>` : '', x.plusTag ? `<span class="t-plus">${x.plusTag}</span>` : '',
+  const i = reg(x);
+  const tags = [x.w && !x.hit && !x.free && !x.preorder ? '<span class="t-pf">暂无折扣</span>' : '', freshTag(x), lvTag(x), x.mc != null ? `<span class="t-mc ${scls(x.mc)}">MC ${x.mc}</span>` : '', x.plusTag ? `<span class="t-plus">${x.plusTag}</span>` : '',
     x.zh ? '<span class="t-zh">中文</span>' : '', x.preorder ? '<span class="t-pre">预购</span>' : '',
     x.catalog ? '<span class="t-cat">目录内</span>' : '', plusSave(x) ? `<span class="t-plus">${plusSave(x)}</span>` : '',
     ...(x.platforms || []).map(p => `<span class="t-pf">${esc(p)}</span>`)].join('');
   const meta = [x.release || (x.preorder ? '发售日待定' : ''), x.publisher, (x.genres || [])[0]].filter(Boolean).map(esc).join(' · ');
   const price = priceTxt(x) ? `<b class="jp num">${priceTxt(x)}</b>${x.pct ? `<s class="num">${hk(x.base)}</s>` : ''}` : '';
-  return `<div class="panel jrow" data-psi="${reg(x)}">
-    <i class="jc cover" style="${ps(x.cover)}"></i>
-    <div class="jb"><div class="jn">${esc(x.name)}</div><div class="jt">${tags}</div>${meta ? `<div class="jm">${meta}</div>` : ''}${varTip(x) ? `<div class="vtip">${varTip(x)}</div>` : ''}
+  const wm = x.w && x.hit ? [x.end ? `${mdhm(x.end)} 截止` : '', x.cut ? `比加入时降 ${hk(x.cut)}` : ''].filter(Boolean).join(' · ') : '';
+  return `<div class="panel jrow" data-psi="${i}">
+    <i class="jc cover" style="${ps(x.cover)}">${heart(x, i)}</i>
+    <div class="jb"><div class="jn">${esc(x.name)}</div><div class="jt">${tags}</div>${wm ? `<div class="jm wm">${wm}</div>` : meta ? `<div class="jm">${meta}</div>` : ''}${varTip(x) ? `<div class="vtip">${varTip(x)}</div>` : ''}
       <div class="jf"><span>${price}</span><span class="jr">${x.end && (x.pct || x.plus_price) ? `<small${isSoon(x) ? ' style="color:var(--warn);font-weight:700"' : ''}>${daysLeft(x.end)}</small>` : ''}${x.pct ? `<em class="jd">-${x.pct}%</em>` : ''}</span></div></div></div>`;
 }
-const psCard = (x, corner = '') => `<div class="pc" data-psi="${reg(x)}"><i class="cover" style="${ps(x.poster || x.cover)}">${x.mc != null ? `<span class="mcb ${scls(x.mc)}">${x.mc}</span>` : ''}${corner}${x.pct ? `<em class="off">-${x.pct}%</em>` : ''}</i>
+const psCard = (x, corner = '', i = reg(x)) => `<div class="pc" data-psi="${i}"><i class="cover" style="${ps(x.poster || x.cover)}">${x.mc != null ? `<span class="mcb ${scls(x.mc)}">${x.mc}</span>` : ''}${corner}${heart(x, i)}${x.pct ? `<em class="off">-${x.pct}%</em>` : ''}</i>
   <b>${esc(x.name)}</b><div class="pr"><b class="num">${priceTxt(x)}</b>${x.pct ? `<s class="num">${hk(x.base)}</s>` : ''}</div>${lvTxt(x) || plusSave(x) ? `<div class="sub">${[lvTxt(x), plusSave(x)].filter(Boolean).join(' · ')}</div>` : ''}</div>`;
-const sh = (title, note, href) => `<div class="sh"><h2>${title}</h2>${note ? `<small>${note}</small>` : ''}${href ? `<a href="${href}">查看更多 →</a>` : ''}</div>`;
+const sh = (title, note, href, more = '查看更多 →') => `<div class="sh"><h2>${title}</h2>${note ? `<small>${note}</small>` : ''}${href ? `<a href="${href}">${more}</a>` : ''}</div>`;
 
 // 多数折扣同一天结束 = 正在进行的大促
 function mainSale() {
-  const c = {}; DEALS.forEach(x => x.end && (c[x.end] = (c[x.end] || 0) + 1));
+  const c = {}; ALL.forEach(x => x.end && (c[x.end] = (c[x.end] || 0) + 1));
   const [end, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [];
   return end && n >= 100 && ms(end) > Date.now() ? { end, n } : null;
 }
@@ -707,43 +845,50 @@ function renderPsHome() {
   const monthly = psList('plus', 'monthly'), catalog = psList('plus', 'catalog'), sale = mainSale();
   const today = fresh.filter(x => ago(x.since) === 0), hist = low.filter(x => x.lv === 2).length;
   const freshTop = [...fresh].sort((a, b) => b.since.localeCompare(a.since)).slice(0, 6);        // 同一天内保持热度顺序
-  const best = [...top].sort((a, b) => dealScore(b) - dealScore(a)).slice(0, 10);
+  const best = oneSeries([...top].sort((a, b) => dealScore(b) - dealScore(a))).slice(0, 10), cap = capList();
   const soonTop = soon.slice(0, 6), memberTop = member.filter(x => x.plus_price).slice(0, 10);
   const nr = [...(P.new_release || [])].filter(x => x.release).sort((a, b) => b.release.localeCompare(a.release)).slice(0, 6);
   const pre = psList('new', 'preorder').slice(0, 6);
   const tlItem = x => { const d = x.release ? new Date(x.release + 'T00:00:00') : null;
     return `<div class="ti" data-psi="${reg(x)}"><div class="dt">${d ? `<b>${d.getMonth() + 1}/${d.getDate()}</b><small>${d.getFullYear() > new Date().getFullYear() ? d.getFullYear() : '周' + WEEK[d.getDay()]}</small>` : '<b>待定</b>'}</div>
       <i class="cover" style="${ps((x.shots || [])[0] || x.cover)}"></i><div class="nm"><b>${esc(x.name)}</b><span>${[priceTxt(x), x.mc != null ? 'MC ' + x.mc : '', (x.genres || [])[0]].filter(Boolean).map(esc).join(' · ')}</span></div></div>`; };
-  const chart = (k, n) => `<div class="panel chart"><h4>${n}<a href="#ps/hot/${k}">全部 →</a></h4>${(P[k] || []).slice(0, 5).map((x, i) =>
+  // 窄屏折叠：k3 默认只露前 3 条，k0 默认只露标题；桌面全部展开
+  const fold = (key, k) => `${k}${state.open[key] ? ' open' : ''}`, fdb = key => `<button class="fdb" data-fd="${key}" aria-label="展开或收起"></button>`;
+  const chart = (k, n, f) => `<div class="panel chart ${fold(k, f)}"><h4>${n}<a href="#ps/hot/${k}">全部 →</a>${fdb(k)}</h4>${(P[k] || []).slice(0, 5).map((x, i) =>
     `<div class="ci" data-psi="${reg(x)}"><span class="rk">${i + 1}</span><i class="cover" style="${ps(x.cover)}"></i><div style="min-width:0"><b>${esc(x.name)}</b>
       <span>${x.pct ? `<em>${hk(x.price)}</em> -${x.pct}%` : priceTxt(x)}${x.star ? ` · <span class="star">★</span> ${x.star}` : ''}</span></div></div>`).join('')}</div>`;
-  const tile = (cls, k, n, name, note) => `<a class="${cls}" href="#ps/deal/${k}"><b class="num">${n}</b><span>${name}</span><small>${note}</small></a>`;
+  const tile = (cls, k, n, name, note) => `<a class="${cls}${n ? '' : ' zero'}" href="#ps/deal/${k}"><b class="num">${n}</b><span>${name}</span><small>${note}</small></a>`;
   $('#view-ps').innerHTML =
-    `<div class="panel ovw"><header><h2>今日港服优惠</h2><span>${DEALS.length} 款在打折${sale ? ` · 大促进行中，多数到 ${mdhm(sale.end)} 结束（${daysLeft(sale.end)}）` : ''}</span></header>
-      <div class="ovg">${tile('hot', 'fresh', today.length, '今天新开或又降', `近 3 天共 ${fresh.length} 款`)}${tile('low', 'low', low.length, '记录内最低', hist ? `其中史低 ${hist} 款` : '史低需记满 90 天')}
-        ${tile('soon', 'soon', soon.length, '即将结束', '3 天内截止')}${tile('', 'top', top.length, '高分好价', 'Metacritic ≥ 75')}${tile('plus', 'plus', member.length, '会员再省', 'PS Plus 额外折扣')}</div></div>` +
-    sh('新开折扣', '近 3 天新进折扣或又降价的', fresh.length ? '#ps/deal/fresh' : '') +
-    (freshTop.length ? `<div class="jlist">${freshTop.map(psRow).join('')}</div>` : '<div class="panel empty">近 3 天没有新开的折扣。12/25 起记录全部港服折扣，之后新开或又降价的会出现在这里</div>') +
+    `<div id="wishBox"></div>
+    <div class="panel ovw"><header><h2>今日港服优惠</h2><span>${ALL.length} 款在打折${sale ? `<span class="insale"> · 大促进行中，多数到 ${mdhm(sale.end)} 结束（${daysLeft(sale.end)}）</span>` : ''}</span><a href="#ps/wish/all"><i>♥</i> 我的清单 <span id="wishN" class="num"></span></a></header>
+      ${sale ? `<div class="ovs">大促还剩 <b class="num" data-left="${sale.end}">${left(sale.end)}</b><span>${mdhm(sale.end)} 截止</span></div>` : ''}
+      <div class="ovg${soon.length ? '' : ' n4'}">${tile('hot', 'fresh', today.length, '今天新开或又降', `近 3 天共 ${fresh.length} 款`)}${tile('low', 'low', low.length, '记录内最低', hist ? `其中史低 ${hist} 款` : '史低需记满 90 天')}
+        ${soon.length ? tile('soon', 'soon', soon.length, '即将结束', '3 天内截止') : ''}${tile('', 'top', top.length, '高分好价', 'Metacritic ≥ 75')}${tile('plus', 'plus', member.length, '会员再省', 'PS Plus 额外折扣')}</div></div>` +
+    (freshTop.length ? sh('新开折扣', '近 3 天新进折扣或又降价的', '#ps/deal/fresh') + `<div class="jlist">${freshTop.map(psRow).join('')}</div>` : '') +
     (best.length ? sh('高分好价', '按评分、折扣力度和是否低价综合排', '#ps/deal/top') +
       `<div class="pgrid">${best.map(x => psCard(x, chgTag(x) ? `<span class="nw ${x.chg === 'cut' ? 't-cut' : 't-new'}">${chgTag(x)}</span>` : '')).join('')}</div>` : '') +
+    (cap.length ? `<div class="panel mcap ${fold('cap', 'k0')}"><h4><span>百元内高分<small>${cap.length} 款</small></span>${fdb('cap')}</h4><div class="fdc">${cap.map(x => `<div class="kv" data-psi="${reg(x)}"><span>${esc(x.name)}</span><b class="num" style="white-space:nowrap">${x.mc} · ${hk(x.price)}</b></div>`).join('')}</div></div>` : '') +
     (soonTop.length ? sh('即将结束', '3 天内截止', '#ps/deal/soon') + `<div class="jlist">${soonTop.map(psRow).join('')}</div>` : '') +
     sh('PS Plus 会员专区', '', '#ps/plus/monthly') +
-    (monthly.length ? `<h3 class="sh3" style="margin-top:0">本月会免<small>二档及以上会员免费领取</small></h3><div class="hero">${monthly.slice(0, 3).map(x => `<div class="hc" data-psi="${reg(x)}"><i class="cover" style="${ps(x.img || (x.shots || [])[0] || x.cover)}"></i>
+    (monthly.length ? `<h3 class="sh3" style="margin-top:0">本月会免<small>二档及以上会员免费领取</small></h3><div class="hero">${monthly.slice(0, 3).map(x => [x, reg(x)]).map(([x, i]) => `<div class="hc" data-psi="${i}"><i class="cover" style="${ps(x.img || (x.shots || [])[0] || x.cover)}"></i>${heart(x, i)}
         <div class="ov"><span class="pill">会员免费</span><b>${esc(x.name)}</b>${x.base ? `<span>原价 ${hk(x.base)}</span>` : ''}</div></div>`).join('')}</div>` : '') +
     (catalog.length ? `<h3 class="sh3">游戏目录新增<small>高级 / 至尊会员可玩</small><a href="#ps/plus/catalog">全部 →</a></h3>
-      <div class="prow">${catalog.map(x => `<div class="pc" data-psi="${reg(x)}"><i class="cover" style="${ps(x.poster || x.img || x.cover)}"></i><b>${esc(x.name)}</b></div>`).join('')}</div>` : '') +
+      <div class="prow">${catalog.map(x => [x, reg(x)]).map(([x, i]) => `<div class="pc" data-psi="${i}"><i class="cover" style="${ps(x.poster || x.img || x.cover)}">${heart(x, i)}</i><b>${esc(x.name)}</b></div>`).join('')}</div>` : '') +
     (memberTop.length ? `<h3 class="sh3">会员再省<small>折扣之上再减</small><a href="#ps/plus/more">全部 ${member.length} 款 →</a></h3><div class="prow">${memberTop.map(x => psCard(x)).join('')}</div>` : '') +
     sh('正在流行', '港服 PS5 近 30 天', '') +
-    `<div class="charts">${chart('top_sales', '畅销')}${chart('top_downloads', '最多下载')}${chart('f2p', '免费游玩')}</div>` +
+    `<div class="charts">${chart('top_sales', '畅销', 'k3')}${chart('top_downloads', '最多下载', 'k0')}${chart('f2p', '免费游玩', 'k0')}</div>` +
     sh('最新发布', '', '') +
-    `<div class="tl2"><div class="panel tl"><h4>刚刚发售<a href="#ps/new/new_release">全部 →</a></h4>${nr.map(tlItem).join('')}</div>
-      <div class="panel tl"><h4>即将发售 · 预购<a href="#ps/new/preorder">全部 →</a></h4>${pre.map(tlItem).join('') || '<div class="muted" style="padding:10px 0">暂无</div>'}</div></div>
+    `<div class="tl2"><div class="panel tl ${fold('nr', 'k3')}"><h4>刚刚发售<a href="#ps/new/new_release">全部 →</a>${fdb('nr')}</h4>${nr.map(tlItem).join('')}</div>
+      <div class="panel tl ${fold('pre', 'k3')}"><h4>即将发售 · 预购<a href="#ps/new/preorder">全部 →</a>${fdb('pre')}</h4>${pre.map(tlItem).join('') || '<div class="muted" style="padding:10px 0">暂无</div>'}</div></div>
     <div class="muted" style="margin-top:18px">港服价格（港币）来自 PlayStation Store 官方；评分来自 Metacritic 与 PS Store · ${esc((DATA.sources.find(s => s.name === 'PS 港服商店') || {}).updated || '').slice(5, 16).replace('T', ' ')} 更新</div>`;
+  renderWishBox();
 }
+const capList = () => uniq(DEALS.filter(x => x.mc >= 80 && x.price <= 100)).sort((a, b) => b.mc - a.mc).slice(0, 5);
 
 const PS_NOTE = {
   low: '「记录内最低」= 本站记录满 7 天、期间有过更高价，现在是最低；记录满 90 天才标「史低」。',
   fresh: '和上一次抓取比：新进折扣的标「新增」，在原折扣上继续降的标「又降了」。',
+  all: '同一款游戏的不同版本并成一条，留有中文、更便宜的；其余版本在详情里。',
   top: '评分取自 Metacritic 媒体分，只覆盖热门游戏。',
 };
 function renderPsList(group, sub) {
@@ -751,15 +896,16 @@ function renderPsList(group, sub) {
   if (!g[1].some(([k]) => k === sub)) sub = g[1][0][0];
   REG = [];
   const isDeal = group === 'deal' || group === 'plus' && (sub === 'more' || sub === 'incat'), sortable = isDeal || group === 'new' && sub !== 'preorder';
-  const raw = psList(group, sub), hit = isDeal ? psFilter(raw) : raw, list = sortable ? psSorted(hit) : hit;
+  const raw = psList(group, sub), hit = isDeal && psFilterOn() ? uniq(psFilter(psRaw(group, sub))) : raw, list = sortable ? psSorted(hit) : hit;
   const shown = list.slice(0, state.psShown);
   psLayer().view.innerHTML = `<div class="lhead"><button class="back" id="psBack" title="返回">‹</button><h2>${g[0]}</h2></div>
     <div class="jbar"><div class="jsubs">${g[1].map(([k, n]) => `<a class="${k === sub ? 'on' : ''}" href="#ps/${group}/${k}">${n}<small>${psList(group, k).length}</small></a>`).join('')}</div>
       ${sortable ? `<select class="sel" id="psSort">${PS_SORT.map(([k, n]) => `<option value="${k}" ${k === state.psSort ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>
     ${isDeal ? `<div class="flt">${PS_FILTERS.map(([k, n, o]) => `<select class="sel" data-psf="${k}" aria-label="${n}">${o.map(([v, l]) => `<option value="${v}" ${String(state.psF[k] || (v === 0 ? 0 : '')) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`).join('')}
       ${psFilterOn() ? '<button class="clr" data-psfclr>清除筛选</button>' : ''}<span class="cnt">${list.length} 款${psFilterOn() ? `（共 ${raw.length}）` : ''}</span></div>` : ''}
+    ${group === 'wish' && raw.length ? '<div class="muted" style="margin:0 0 12px">清单只存在这个浏览器里，换设备或清除浏览数据后不保留。</div>' : ''}
     ${PS_NOTE[sub] && isDeal ? `<div class="muted" style="margin:0 0 12px">${PS_NOTE[sub]}</div>` : ''}
-    <div class="jlist">${shown.map(psRow).join('') || `<div class="panel empty" style="grid-column:1/-1">${isDeal && raw.length ? '没有符合筛选条件的游戏' : '暂无'}</div>`}</div>
+    <div class="jlist">${shown.map(psRow).join('') || `<div class="panel empty" style="grid-column:1/-1">${isDeal && raw.length ? '没有符合筛选条件的游戏' : group === 'wish' ? (state.wish.length ? '清单里的游戏暂时都没打折' : '清单还是空的。点游戏封面上的 ♡ 加进来，打折时首页会置顶提示') : '暂无'}</div>`}</div>
     ${list.length > shown.length ? `<div style="text-align:center;margin-top:16px"><button class="btn" id="psMore">加载更多（${shown.length} / ${list.length}）</button></div>` : ''}`;
 }
 
@@ -878,7 +1024,7 @@ function psSheet() {
         ${plusSave(x) ? `<span class="pp">PS Plus ${plusSave(x)}</span>` : ''}${x.end ? `<span class="muted">${daysLeft(x.end)} · ${mdhm(x.end)} 截止</span>` : ''}</div>
       ${ed0 && (ed0.low30 || ed0.launch) || hist ? `<div class="phist">${spark(hist)}<span>${[ed0?.low30 ? '近 30 天最低 ' + esc(ed0.low30) : '', ed0?.launch ? '首发价 ' + esc(ed0.launch) : '',
         hist ? `本站记录${x.days ? ` ${x.days} 天` : '刚开始'}，最低 ${hk(Math.min(...Object.values(hist)))}` : ''].filter(Boolean).join(' · ')}</span></div>` : ''}
-      ${(x.vars || []).length ? `<h5>同名的其他版本<small>多为语言或地区不同，买前看清</small></h5><div class="vars">${x.vars.map(v => `<a href="${psUrl(v.id)}" target="_blank" rel="noopener"><span>${esc(v.lang || '商店未注明语言')}</span><b class="num">${hk(v.price)} · -${v.pct}%</b></a>`).join('')}</div>` : ''}
+      ${(x.vars || []).length ? `<h5>其他版本<small>平台、语言或内容不同，买前看清</small></h5><div class="vars">${x.vars.map(v => `<a href="${psUrl(v.id)}" target="_blank" rel="noopener"><span>${esc([v.name && v.name !== x.name ? v.name : '', (v.platforms || []).join('/'), v.lang || (v.zh ? '中文' : '')].filter(Boolean).join(' · ') || '商店未注明语言')}</span><b class="num">${hk(v.price)} · -${v.pct}%</b></a>`).join('')}</div>` : ''}
       ${info.length ? `<div class="psi">${info.map(([k, v]) => `<div><small>${k}</small><b title="${esc(v)}">${esc(v)}</b></div>`).join('')}</div>` : ''}
       ${desc ? `<h5>游戏介绍</h5><p class="psd ${psFold && desc.length > 160 ? 'fold' : ''}">${esc(desc)}</p>${desc.length > 160 ? `<button class="unfold" data-psfold>${psFold ? '展开全部' : '收起'}</button>` : ''}` : ''}
       ${m?.critic?.length ? `<h5>媒体评测<a href="${esc(m.url)}critic-reviews/" target="_blank" rel="noopener">全部 ${m.count || ''} 篇 →</a></h5>
@@ -891,7 +1037,7 @@ function psSheet() {
       ${s.rating?.notes?.length ? `<div class="muted">${esc(s.rating.name)} · ${s.rating.notes.map(esc).join('、')}</div>` : ''}
       ${m ? `<div class="muted">评分评测来自 Metacritic（${esc(m.title)}${m.year ? ' · ' + m.year : ''}），评测原文为英文</div>` : ''}
     </div>
-    <div class="psa">${x.url ? `<a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener">去 PS Store ${x.preorder ? '预购' : '购买'}</a>` : ''}${m ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">Metacritic</a>` : ''}${x.plusUrl ? `<a class="btn" href="${esc(x.plusUrl)}" target="_blank" rel="noopener">PS Plus 页面</a>` : ''}</div>`;
+    <div class="psa"><button class="btn wb ${wished(x) ? 'on' : ''}" data-wish="cur" aria-pressed="${wished(x)}">${wished(x) ? '♥ 已在清单' : '♡ 想买'}</button>${x.url ? `<a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener">去 PS Store ${x.preorder ? '预购' : '购买'}</a>` : ''}${m ? `<a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">Metacritic</a>` : ''}${x.plusUrl ? `<a class="btn" href="${esc(x.plusUrl)}" target="_blank" rel="noopener">PS Plus 页面</a>` : ''}</div>`;
 }
 let ASIDE = [];
 function psOpen(i) { psShow(REG[i]); }
@@ -923,7 +1069,7 @@ function renderAside() {
   $('#srcNote').innerHTML = isPs ? '港服价格以商店页为准。「记录内最低」= 本站记录满 7 天、期间有过更高价；满 90 天才标「史低」。'
     : '价格为 Steam 国区 / Epic 国区人民币，以商店页为准。「史低」= 美区当前价已到 CheapShark 记录的历史最低；「国区新低」= 本站记录 ≥ 7 天以来的最低价。';
   if (isPs) {
-    const m = mainSale(), blog = (DATA.ps_plus || [])[0], cap = [...DEALS].filter(x => x.mc >= 80 && x.price <= 100).sort((a, b) => b.mc - a.mc).slice(0, 5);
+    const m = mainSale(), blog = (DATA.ps_plus || [])[0], cap = capList();
     ASIDE = cap;
     $('#psBox').innerHTML = (m ? `<h3>港服大促</h3><div class="count-big num">${left(m.end).split(' ').slice(0, 2).join('')}<small>后结束</small></div><div class="kv" style="margin-top:8px"><span>已查到 ${m.n} 款同时截止</span><b>${mdhm(m.end)}</b></div>` : '<h3>港服折扣</h3>') +
       (cap.length ? `<h3 style="margin-top:14px">百元内高分</h3>${cap.map((x, i) => `<div class="kv" data-psa="${i}" style="cursor:pointer"><span>${esc(x.name)}</span><b class="num" style="white-space:nowrap">${x.mc} · ${hk(x.price)}</b></div>`).join('')}` : '');
@@ -945,7 +1091,9 @@ function toast(msg) {
 
 document.addEventListener('click', ev => {
   let b;
-  if ((b = ev.target.closest('#viewSeg button'))) { state.view = b.dataset.v; store.set('view2', state.view); history.replaceState(null, '', '#' + state.view); lastHash = location.hash; psFromHome = false; render(); scrollTo(0, 0); }
+  if ((b = ev.target.closest('[data-wish]'))) { const x = b.dataset.wish === 'cur' ? PS_CUR : REG[+b.dataset.wish]; if (x) wishToggle(x); }
+  else if ((b = ev.target.closest('[data-fd]'))) { const k = b.dataset.fd; state.open[k] = b.parentElement.parentElement.classList.toggle('open'); }
+  else if ((b = ev.target.closest('#viewSeg button'))) { state.view = b.dataset.v; store.set('view2', state.view); history.replaceState(null, '', '#' + state.view); lastHash = location.hash; psFromHome = false; render(); scrollTo(0, 0); }
   else if ((b = ev.target.closest('[data-plat]'))) { state.plat = b.dataset.plat; renderFree(); }
   else if ((b = ev.target.closest('[data-loot]'))) { state.loot = b.dataset.loot === '1'; state.plat = 'all'; store.set('loot', state.loot); renderFree(); }
   else if ((b = ev.target.closest('#moreDeals'))) { state.shown += 60; renderSteam(); }
@@ -961,6 +1109,7 @@ document.addEventListener('click', ev => {
   else if ((b = ev.target.closest('[data-psi]'))) { psOpen(+b.dataset.psi); }
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') psClose(); });
+window.addEventListener('storage', ev => { if (ev.key === 'gd.wish') { state.wish = store.get('wish', []); if (DATA) wishSync(); } });   // 另一个标签页改了清单
 let psFromHome = false, lastHash = location.hash;
 window.addEventListener('hashchange', () => {
   const v = hashView(), [, wg] = lastHash.split('/'), [, g] = location.hash.split('/');
@@ -1000,8 +1149,8 @@ async function load() {
     const get = f => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
     const [d, more] = await Promise.all([get('data.json'), get('ps_deals.json').catch(e => (console.error('[PS] ps_deals.json 读取失败', e), {}))]);
     DATA = d; detailP = DETAIL = HIST = null;
-    const live = x => !x.end || ms(x.end) > Date.now();                   // 两次抓取之间到期的不再显示
-    DEALS = [...((d.ps_hk || {}).deals || []), ...(more.deals || [])].filter(x => x.pct > 0 && live(x)).map(x => ({ ...x, url: x.url || psUrl(x.id) }));
+    DEALS = [...((d.ps_hk || {}).deals || []), ...(more.deals || [])].filter(x => x.pct > 0 && live(x)).map(x => ({ ...x, url: x.url || psUrl(x.id) }));   // 两次抓取之间到期的不再显示
+    linkVars(DEALS); ALL = uniq(DEALS);
     const u = new Date(DATA.updated);
     $('#updated').textContent = `更新于 ${u.getMonth() + 1}/${u.getDate()} ${String(u.getHours()).padStart(2, '0')}:${String(u.getMinutes()).padStart(2, '0')}`;
     render();
@@ -1011,7 +1160,7 @@ async function load() {
   } finally { btn.classList.remove('spin'); }
 }
 $('#reloadBtn').onclick = load;
-setInterval(() => DATA && renderAside(), 60e3);      // 每分钟刷新倒计时
+setInterval(() => { if (!DATA) return; renderAside(); document.querySelectorAll('[data-left]').forEach(e => { e.textContent = left(e.dataset.left); }); }, 60e3);      // 每分钟刷新倒计时
 load();
 </script>
 </body>
