@@ -27,6 +27,7 @@
   - 低价分两级：记录满 7 天、期间有过更高价、当前是最低 → 「记录内最低」；同样条件且记录满 90 天 → 「史低」。价格从没变过的不标
   - 同一款游戏的不同版本（PS4 / PS5、标准 / 豪华、语言）只出现一次，优先显示中文版里最便宜的；有更便宜的版本或 PS5 版会提示，详情里列出各版本
   - **想买清单**：封面上的 ♡ 或详情里的「♡ 想买」加入，不用登录；清单里的游戏打折或降价时首页置顶（折扣、现价、截止时间），都没打折时只占一行；概览右上角「我的清单」（`#ps/wish/all`）看全部。只存在当前浏览器，换设备不同步
+  - **历年获奖**（`#ps/awards/2026`）：The Game Awards（TGA）和金摇杆奖 2014–2026 年的获奖游戏，TGA 另列年度游戏提名。可按年份、按奖项看，叠加典礼和 PS 状态（有 PS 版 / 港服在售 / 正在打折 / PS Plus 目录内）筛选；「得奖又在打折」把获奖或提名过、现在有折扣的集中列出。首页有「获奖游戏正在打折」一栏；商品详情里有「获奖记录」
   - 窄屏：大促倒计时放进概览，百元内高分、最多下载、免费游玩、数据来源默认折叠，畅销和最新发布默认显示前 3 条
 - **限免**（`#free`）
   - Epic 本周免费、下周预告：原价、领取截止倒计时、直达商店页；顶部汇总「本周送几款、原价合计多少」
@@ -48,10 +49,10 @@
 ## 技术架构
 
 ```
-GitHub Actions（每 6 小时 / 每周四 23:20 Epic 更新后 / 手动 / 修改 scraper.py 或工作流后 push）
+GitHub Actions（每 6 小时 / 每周四 23:20 Epic 更新后 / 手动 / 修改 scraper.py、awards.json 或工作流后 push）
   ↓ python scraper.py（Python 3.12，只用标准库，无需密钥）
-  ↓ 抓取 10 个来源：Epic + GamerPower + Steam 特惠 300 + CheapShark 史低 + Steam 大促日历
-  ↓                + PS Plus 博客 + PS 港服商店 + PS Plus 港服页 + Xbox Game Pass + Metacritic
+  ↓ 抓取 11 个来源：Epic + GamerPower + Steam 特惠 300 + CheapShark 史低 + Steam 大促日历
+  ↓                + PS Plus 博客 + PS 港服商店 + PS Plus 港服页 + Xbox Game Pass + Metacritic + 获奖游戏港服价格
   ↓ 合并价格历史（Steam 国区按天、PS 港服只记变动），标记美区史低 / 国区新低 / 港服新开折扣与低价
   ↓ 某个来源失败 → 沿用上次数据，来源状态标红
   ↓ 写入 data.json（主数据）+ ps_deals.json（港服折扣第 600 名以后）+ ps_history.json（港服价格变动）
@@ -59,7 +60,7 @@ GitHub Actions（每 6 小时 / 每周四 23:20 Epic 更新后 / 手动 / 修改
   ↓ git commit & push（updated 每次都变 = 心跳）
        ↓
 GitHub Pages（index.html）
-  ↓ 读取同目录 data.json 和 ps_deals.json，筛选 / 排序 / 列表页都在前端完成
+  ↓ 读取同目录 data.json、ps_deals.json、awards.json 和 ps_awards.json，筛选 / 排序 / 列表页都在前端完成
   ↓ 点 PS 游戏时才读 ps_detail.json 和 ps_history.json，补评分、评测、版本价格、价格走势
 ```
 
@@ -81,7 +82,10 @@ GitHub Pages（index.html）
 | [Metacritic](https://www.metacritic.com/) | 接口（`backend.metacritic.com`，不需要 key） | 同上，按英文名逐个匹配；搜索每次取 12 个候选 | 媒体评分、玩家评分、评测摘录、通关时长、难度；30 天刷新 |
 | Xbox Game Pass 目录 + Microsoft Store（港区） | 接口（`catalog.gamepass.com/sigls/v2` + `displaycatalog`） | 最近新增前 24 款 | 中文名、封面、发售日 |
 
-**增删来源**：每个来源是 `scraper.py` 里的一个函数（`epic()`、`gamerpower()`、`steam_specials()`、`cheapshark_lows()`、`steam_events()`、`ps_plus()`、`ps_hk()`、`ps_plus_hk()`、`game_pass()`、`ps_extras()`），在 `main()` 里用 `run("来源名", 函数, "data.json 里的键")` 调用。新增来源：写函数 + 在 `main()` 加一行 `run(...)` + 写进 `data` 字典；删除来源：去掉对应 `run(...)` 和字段。PS 商店分类在 `PS_CAT`，GraphQL hash 在 `PS_HASH`，条数在文件顶部常量里。
+| 历年获奖 `awards.json` | 静态文件，人工核对 | TGA 13 届 + 金摇杆 13 届，483 个奖项、266 款游戏 | 底稿是维基百科，再和官网 / 媒体名单比对，每届的来源链接写在文件里；见「历年获奖」 |
+| 获奖游戏港服价格 | 接口（同 PlayStation Store 港服） | `awards.json` 里的全部商品编号，约 325 个 | 只按编号取价，写 `ps_awards.json` |
+
+**增删来源**：每个来源是 `scraper.py` 里的一个函数（`epic()`、`gamerpower()`、`steam_specials()`、`cheapshark_lows()`、`steam_events()`、`ps_plus()`、`ps_hk()`、`ps_plus_hk()`、`game_pass()`、`ps_awards()`、`ps_extras()`），在 `main()` 里用 `run("来源名", 函数, "data.json 里的键")` 调用。新增来源：写函数 + 在 `main()` 加一行 `run(...)` + 写进 `data` 字典；删除来源：去掉对应 `run(...)` 和字段。PS 商店分类在 `PS_CAT`，GraphQL hash 在 `PS_HASH`，条数在文件顶部常量里。
 
 **限制**：
 - 美区史低不等于国区史低；国区史低要靠本站逐天积累（最多保留 120 天）
@@ -136,6 +140,14 @@ GitHub Pages（index.html）
 - 编号不同但名字一样、平台不重叠的也并（女神异闻录5 皇家版 PS4 / PS5）
 - 留下的版本：有中文 → 价格低 → 有 PS5 版；列表页先筛选再合并，筛 PS5 时会换成 PS5 版
 - 首页「高分好价」同一系列只放一款（如 Red Dead Redemption 1 和 2 是两款游戏，列表页都列）
+
+**历年获奖**（`awards.json` 人工维护，`ps_awards()` 取价）：
+- **不按名字匹配**：每款游戏在 `ids` 里写明核对过的港服商品编号，一款可以有几个（PS4 / PS5、标准 / 豪华）。没有编号的不显示价格，只标「无 PS 版」或「有 PS 版，港服没找到在售」
+- 价格取几个版本里最便宜的（同价优先 PS5），其余进 `vars`；「免费试玩」按钮、会员目录「包含」、已下架的都不算售价；任一版本在 PS Plus 目录就标「目录内」
+- 商店只卖合集、重制版或含本体的版本时，写在 `note` 里并显示出来；`dlc` 标记单独购买的扩展内容，不带 `cid`，免得显示成本体的评分
+- 某个编号这次没取到，这款沿用上次的结果；失败超过两成算整个来源失败
+- 收录范围：只收给具体游戏的奖项；电竞、人物、工作室、硬件、最受期待、改编、预告片等不收。金摇杆的提名名单维基百科没有，所以只有 TGA 有提名
+- **每年颁奖后更新**（TGA 12 月、金摇杆 11 月）：① `python3 awards_tool.py draft tga 2027`（金摇杆用 `gja`）从维基百科出草稿；② 对照官网核对，补上来源，贴进 `events` 最前面；③ 草稿末尾会列出缺条目的游戏，用 `python3 awards_tool.py search "英文名"` 查编号，看清楚名字和版本后填进 `games`；④ `python3 awards_tool.py check`；⑤ push 后 Actions 自动取价
 
 **Steam 大促日历**（`steam_events()`）：页面去标签后，用名字正则 `(?:Steam )?…(?:Sale|Fest|Festival)(?: \d{4})?` 加「`|` 开始日期 – 结束日期」匹配，日期兼容「17 December, 2026」和「December 17, 2026」两种写法；中文名用 `SALE_CN` 映射（Winter Sale → 冬季特卖、Next Fest → 新品节、Lunar New Year → 农历新年特卖等）；按 (名字, 开始日) 去重、按开始日排序。匹配不到时把「Sale」附近原文写进错误信息便于排查。
 
@@ -250,6 +262,16 @@ PS 游戏详情扩展，前端打开详情时才读：
 }
 ```
 
+### awards.json / ps_awards.json
+
+```
+awards.json     { "checked": "核对日期", "shows": { "tga": { "name", "full", "url" }, "gja": … }, "cats": { "goty": "年度游戏", … },      // cats 的顺序就是显示顺序
+                  "events": [ { "show": "tga", "year": 2026, "src": [["维基百科", "网址"], …],
+                                "awards": [ { "k": "goty", "g": "游戏英文名", "en": "奖项原名", "who": "演员（角色）", "nom": ["其余提名"] } ] } ],
+                  "games": { "游戏英文名": { "cn": "中文名", "ps": 1, "ids": { "港服商品编号": "PS4 PS5" }, "dlc": 1, "note": "说明", "nomc": 1 } } }    // nomc：Metacritic 对到的是别的版本，不显示分数
+ps_awards.json  { "updated": "…", "games": { "游戏英文名": { 同 data.json 的 deals，免费的 price 为 0 } } }
+```
+
 ### sales.ics
 
 iCalendar 订阅文件（`X-WR-CALNAME: Game Deals · 大促与限免`），内容见「数据处理规则 → 日历订阅」。
@@ -264,6 +286,7 @@ iCalendar 订阅文件（`X-WR-CALNAME: Game Deals · 大促与限免`），内�
   - `plus`：`monthly` 每月会免、`catalog` 目录新增、`more` 会员再省、`incat` 目录内打折
   - `deal`：`all` 全部、`fresh` 新开折扣（近 3 天）、`low` 低价、`soon` 即将结束（3 天内）、`top` 高分好价（Metacritic ≥ 75）、`big` 5 折以下、`plus` 会员再省
   - `wish`：`all` 我的清单、`sale` 正在打折
+  - `awards`：年份（`2026`）、奖项代码（`goty`、`rpg`…，见 `awards.json` 的 `cats`）、`sale` 得奖又在打折
   - `hot`：`top_sales`、`top_downloads`、`f2p`
   - `new`：`new_release`、`new_hot`、`preorder`（预购按发售日由近到远）
 - 列表页每次显示 30 条，「加载更多」再加 30；从首页进入列表、返回时恢复原滚动位置
@@ -284,7 +307,7 @@ python3 -m http.server 8801
 
 - Python 版本：Actions 用 3.12，本地最低版本未确认
 - 耗时：未确认（CheapShark 首次要逐个查编号；PS 购买信息单次最多 5 分钟，详情和 Metacritic 补齐单次最多 12 分钟）
-- 会改写 `data.json`、`ps_deals.json`、`ps_history.json`、`ps_detail.json`、`ps_cache.json`、`sales.ics`
+- 会改写 `data.json`、`ps_deals.json`、`ps_history.json`、`ps_detail.json`、`ps_cache.json`、`ps_awards.json`、`sales.ics`
 
 ---
 
@@ -296,9 +319,9 @@ python3 -m http.server 8801
 |---|---|
 | 定时任务 | 每 6 小时一次，北京时间 02:13 / 08:13 / 14:13 / 20:13（cron `13 */6 * * *`） |
 | 定时任务（Epic） | 每周四 23:20 北京时间，Epic 限免刚更新后（cron `20 15 * * 4`） |
-| push 到 main | 只有 `scraper.py` 或 `.github/workflows/scrape.yml` 改动时触发 |
+| push 到 main | 只有 `scraper.py`、`awards.json` 或 `.github/workflows/scrape.yml` 改动时触发 |
 | 手动 dispatch | Actions 页面手动运行（页面右上角 ⚡ 直达） |
 
-- 运行后提交 `data.json`、`ps_deals.json`、`ps_history.json`、`ps_detail.json`、`ps_cache.json`、`sales.ics`，提交信息 `data: update <北京时间>`，先 `git pull --rebase` 再 push
+- 运行后提交 `data.json`、`ps_deals.json`、`ps_history.json`、`ps_detail.json`、`ps_cache.json`、`ps_awards.json`、`sales.ics`，提交信息 `data: update <北京时间>`，先 `git pull --rebase` 再 push
 - **心跳**：`data.json` 的 `updated` 每次运行都会变，所以每次都有提交，仓库保持活跃
 - GitHub 规定公开仓库 60 天没有提交会自动停用定时任务；靠上面的心跳避免。万一被停用，需要到 Actions 页面重新启用

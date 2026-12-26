@@ -1,7 +1,7 @@
 # Created by 青云 on 2026/10/21.
 """Game Deals 数据抓取：Epic 限免、全平台喜加一、Steam 国区特惠 + 史低、Steam 大促日历、PS Plus / Game Pass。只用标准库。
 
-输出 data.json（主数据）、ps_deals.json（港服折扣第 600 名以后）、ps_history.json（港服价格变动）、ps_detail.json（PS 详情）、
+输出 data.json（主数据）、ps_deals.json（港服折扣第 600 名以后）、ps_history.json（港服价格变动）、ps_detail.json（PS 详情）、ps_awards.json（获奖游戏的港服价格）、
 ps_cache.json（内部缓存）和 sales.ics（Steam 大促 + Epic 每周限免更新提醒）。
 """
 import gzip, html, json, re, time, urllib.parse, urllib.request
@@ -186,6 +186,7 @@ PS_HASH = {
     "productRetrieveForCtasWithPrice": ["8532da7eda369efdad054ca8f885394a2d0c22d03c5259a422ae2bb3b98c5c99"],
     "metGetConceptById": ["cc90404ac049d935afbd9968aef523da2b6723abfb9d586e5f77ebf7c5289006"],
     "metGetPricingDataByConceptId": ["abcb311ea830e679fe2b697a27f755764535d825b24510ab1239a4ca3092bd09"],
+    "getSearchResults": ["4df6284f982e57bec70f23c77e2c219dc792eb19af7fb3d3a81767aa3f1958aa"],      # 只有 awards_tool.py 用
 }
 PS_CAT = {                                   # 港服常驻分类（活动分类会轮换，不用）
     "deals": "3f772501-f6f8-49b7-abac-874a88ca4897",     # 全部优惠
@@ -665,7 +666,7 @@ def metacritic(en, year):
             "critic": critic, "users": users, "url": f"https://www.metacritic.com/game/{slug}/"}
 
 
-def ps_extras(pshk, plus):
+def ps_extras(pshk, plus, awards=()):
     """给首页各栏目和各列表前几屏的游戏补详情（约 400 款），按缓存日期只补过期 / 新出现的；把分数挂回列表项。"""
     old = json.loads(DETAIL_FILE.read_text("utf-8")).get("games", {}) if DETAIL_FILE.exists() else {}
     today = datetime.now(CST).date()
@@ -673,7 +674,7 @@ def ps_extras(pshk, plus):
     deals = pshk.get("deals", [])
     plus_items = [g for k in ("monthly", "catalog") for g in plus.get(k, []) if g.get("cid")]
     want = plus_items + deals[:PS_EXTRA_N] + [x for x in deals if x.get("catalog")] + [x for k in ("top_sales", "top_downloads", "f2p", "new_release", "new_hot", "preorder")
-                                                                   for x in pshk.get(k, [])]
+                                                                   for x in pshk.get(k, [])] + [x for x in awards if x.get("cid")]
     order = list(dict.fromkeys(x["cid"] for x in want if x.get("cid")))
     games, t0, done = {}, time.time(), [0, 0]
     for cid in order:
@@ -697,7 +698,7 @@ def ps_extras(pshk, plus):
         if g:
             games[cid] = g
     # 分数挂回列表（首页「高分佳作」、列表角标用）
-    for l in [plus_items, *pshk.values()]:
+    for l in [plus_items, awards, *pshk.values()]:
         for x in l:
             g = games.get(x.get("cid")) or {}
             m, s = g.get("m") or {}, g.get("s") or {}
@@ -706,6 +707,97 @@ def ps_extras(pshk, plus):
                                       ensure_ascii=False, separators=(",", ":")), "utf-8")
     print("extras", len(order), "store new", done[0], "mc new", done[1], "mc matched", sum(1 for g in games.values() if g.get("m")))
     return games
+
+
+# ── 历年获奖：awards.json 是人工核对的静态数据，每款游戏写明港服商品编号；这里只按编号取价，不按名字猜 ──────
+AWARDS_FILE, PS_AWARDS_FILE = ROOT / "awards.json", ROOT / "ps_awards.json"
+
+
+def ps_offer(pid):
+    """单个商品的当前价格。只能通过会员目录玩、已下架的没有购买价（price 为 None），不拿原价冒充。"""
+    d = ps_gql("productRetrieveForCtasWithPrice", {"productId": pid})["productRetrieve"]
+    if not d:
+        raise RuntimeError("商品不存在")
+    out = {"id": pid, "cid": (d.get("concept") or {}).get("id"), "name": re.sub(r"\s*\(游戏\)$", "", ps_name(d.get("name"))),
+           "lang": ps_langs(d.get("name")), "zh": has_zh(d.get("name")), "price": None}
+    end = lambda pr: datetime.fromtimestamp(int(pr["endTime"]) / 1000, CST).isoformat(timespec="minutes")
+    for cta in d.get("webctas") or []:
+        pr, t = cta.get("price") or {}, cta.get("type") or ""
+        if t == "UPSELL_PS_PLUS_DISCOUNT":
+            out["plus_price"] = (pr.get("discountedValue") or 0) / 100
+            if pr.get("endTime"):
+                out.setdefault("end", end(pr))
+        elif t == "UPSELL_PS_PLUS_GAME_CATALOG":
+            out["catalog"] = True
+        elif t == "UPSELL_PS_PLUS_TRIAL":
+            out["trial"] = True
+        elif "TRIAL" in t:                                               # 「免费试玩」按钮标价 0，不是售价
+            out["trial"] = True
+        elif not t.startswith("UPSELL") and not pr.get("isTiedToSubscription") and pr.get("basePriceValue") is not None and out["price"] is None:
+            pct = re.search(r"-?(\d+)%", pr.get("discountText") or "")
+            out.update(base=pr["basePriceValue"] / 100, price=(pr.get("discountedValue") or 0) / 100, pct=int(pct.group(1)) if pct else 0,
+                       free=bool(pr.get("isFree")), preorder=t == "PREORDER")
+            if pr.get("endTime"):
+                out["end"] = end(pr)
+    return out
+
+
+def ps_awards(cache, deals):
+    """获奖游戏的港服价格：同一游戏的几个版本里取最便宜的，其余放 vars；某个编号没取到就沿用这款上次的结果。"""
+    games = json.loads(AWARDS_FILE.read_text("utf-8"))["games"]
+    old = json.loads(PS_AWARDS_FILE.read_text("utf-8")).get("games", {}) if PS_AWARDS_FILE.exists() else {}
+    det, by_id = cache.setdefault("detail", {}), {x["id"]: x for x in deals}
+    stale = (datetime.now(CST).date() - timedelta(days=PS_DETAIL_DAYS)).isoformat()
+
+    def one(pid):
+        try:
+            o = ps_offer(pid)
+            time.sleep(0.1)
+            return pid, o
+        except Exception as e:
+            print("  award offer fail", pid, e)
+            return pid, None
+
+    def fill(cid):
+        try:
+            det[cid] = ps_detail(cid)
+            time.sleep(0.1)
+        except Exception as e:
+            print("  ps detail fail", cid, e)
+
+    ids = list(dict.fromkeys(i for g in games.values() for i in g.get("ids") or {}))
+    with ThreadPoolExecutor(3) as ex:
+        offer = dict(ex.map(one, ids))
+        if sum(v is None for v in offer.values()) > len(ids) * 0.2:
+            raise RuntimeError(f"获奖游戏价格没抓全：{sum(v is not None for v in offer.values())} / {len(ids)}")
+        list(ex.map(fill, {o["cid"] for o in offer.values() if o and o["cid"]
+                       and (det.get(o["cid"], {}).get("_d", "") < stale or "cover" not in det[o["cid"]])}))      # 早期缓存没有封面字段，补一次
+
+    out, owner = {}, {}
+    for key, g in games.items():
+        eds = [dict(offer[i], platforms=p.split()) for i, p in (g.get("ids") or {}).items() if offer.get(i)]
+        if len(eds) < len(g.get("ids") or {}) and key in old:
+            out[key] = old[key]
+            continue
+        if not eds:
+            continue
+        sale = [x for x in eds if x["price"] is not None]
+        sale = [x for x in sale if x["price"] > 0] or sale               # 有付费版时，0 元的多半是试玩，不算
+        sale.sort(key=lambda x: (x["price"], "PS5" not in x["platforms"]))
+        x = dict(sale[0] if sale else eds[0])
+        if any(e.get("catalog") for e in eds):
+            x["catalog"] = True
+        d = det.get(x["cid"]) or {}
+        # 几个条目指向同一商品时（本体 / 扩展内容），英文名用排在最前的本体
+        x.update({"en": owner.setdefault(x["id"], key), "cover": d.get("cover", ""), "poster": d.get("poster", ""), "shots": (d.get("shots_d") or [])[:3]},
+                 **{k: d[k] for k in ("release", "publisher", "genres", "players") if d.get(k)})
+        x.update({k: by_id[x["id"]][k] for k in ("since", "chg", "days", "lv", "low") if by_id.get(x["id"], {}).get(k) is not None})
+        x["vars"] = [{k: v.get(k) for k in ("id", "name", "lang", "zh", "platforms", "price", "base", "pct")} for v in sale[1:]]
+        if g.get("dlc"):                                                 # 扩展内容和本体共用编号，去掉以免带出本体的评分
+            x.pop("cid")
+            x.pop("release", None)
+        out[key] = {k: v for k, v in x.items() if v is not None and v is not False and v != "" and v != []}
+    return out
 
 
 def nk(n):
@@ -872,8 +964,9 @@ def main():
     ps_rest = pshk.pop("_rest", None)                  # None = 这次没抓到，ps_deals.json 和价格记录保持上次的
     psplus = run("PS Plus 港服", lambda: ps_plus_hk(ps_cache), "ps_plus_hk", count=lambda v: len(v["monthly"]) + len(v["catalog"])) or {}
     gpass = run("Xbox Game Pass", game_pass, "game_pass") or []
+    awards = run("获奖游戏港服价格", lambda: ps_awards(ps_cache, pshk.get("deals", []) + (ps_rest or [])), "_none")      # 失败时 ps_awards.json 保持上次的
     if pshk:
-        run("Metacritic 评分评测", lambda: ps_extras(pshk, psplus), "_none", count=lambda v: sum(1 for g in v.values() if g.get("m")))
+        run("Metacritic 评分评测", lambda: ps_extras(pshk, psplus, list((awards or {}).values())), "_none", count=lambda v: sum(1 for g in v.values() if g.get("m")))
 
     # 国区价格历史：每天保留当天最后一次价格（appid -> {date: price}），用来判断「国区近 N 天最低」
     hist = old.get("price_history", {})
@@ -895,6 +988,8 @@ def main():
         dump(PS_HIST_FILE, ps_hist)
     else:
         ps_rest = (load(PS_DEALS_FILE) or {}).get("deals", [])
+    if awards:
+        dump(PS_AWARDS_FILE, {"updated": stamp, "games": awards})
     dump(PS_CACHE_FILE, ps_cache)
     ps_every = pshk.get("deals", []) + ps_rest
     soon = (now + timedelta(days=3)).isoformat(timespec="minutes")
@@ -930,6 +1025,7 @@ def main():
             "ps_ending": sum(1 for x in ps_every if stamp < (x.get("end") or "") <= soon),
             "ps_plus_more": sum(1 for x in ps_every if x.get("plus_price") or x.get("plus_more")),
             "ps_plus_monthly": [g["name"] for g in psplus.get("monthly", [])],
+            "ps_award_deals": len({x["id"] for x in (awards or {}).values() if x.get("pct")}),
             "next_sale": next(({"name": e["cn"] or e["name"], "start": e["start"], "end": e["end"]} for e in ev if e["end"] >= today), None),
         },
         "_lows": lows,

@@ -350,6 +350,25 @@
     .ovw header a { margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap; } .ovw header a i { font-style: normal; color: #ec4899; }
     .ovg.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .ovg a.zero b { color: var(--text-3); font-weight: 600; } .ovg a.zero span { color: var(--text-3); font-weight: 500; }
+    /* 历年获奖 */
+    .t-aw { color: #b98900; background: rgba(245,184,0,.16); } :root:not([data-theme="light"]) .t-aw { color: #f5c842; }
+    .jt .t-aw1 { color: #2a1d00; background: #f5b800; font-weight: 800; }
+    .awr .jc { height: 100%; min-height: 112px; } .awr.no, .pc.no { cursor: default; } .awr.no:hover, .pc.no:hover .cover { transform: none; }
+    .awr .jn, .awg .nm b { color: var(--text-1); } .awr .jm { margin-top: -3px; }
+    .awh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 26px 0 10px; } .awh:first-child { margin-top: 0; }
+    .awh h3 { font-size: 18px; font-weight: 800; } .awh small { font-size: 12px; color: var(--text-3); } .awh small a { text-decoration: underline; text-underline-offset: 2px; }
+    .awn { margin: 12px 0 14px; } .awn h4 { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+    .awn .prow { grid-auto-columns: 124px; }
+    .awg { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; padding: 14px; cursor: pointer; } .awg.no { cursor: default; }
+    .awg > .cover { position: relative; aspect-ratio: 3/4; border-radius: 12px; }
+    .awg .bd { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .awg h4 { font-size: 22px; font-weight: 800; line-height: 1.25; } .awg .bd > small { color: var(--text-3); font-size: 13px; margin-top: -6px; }
+    .awg .psp { margin-top: auto; }
+    .awf { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 18px; } .awf .cnt { margin-left: auto; font-size: 12.5px; color: var(--text-3); }
+    .aws { padding: 10px 14px; margin-top: 24px; font-size: 12px; color: var(--text-3); line-height: 1.7; }
+    @media (max-width: 760px) {
+      .awr .jc { min-height: 100px; } .awg { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 12px; } .awg h4 { font-size: 17px; }
+      .awn .prow { grid-auto-columns: 104px; } .awf .sel { flex: 1 1 28%; min-width: 0; padding: 6px 4px 6px 8px; } .awf .cnt { flex-basis: 100%; margin-left: 0; }
+    }
     /* 只在窄屏出现：大促倒计时条、百元内高分、折叠按钮（桌面在右栏 / 全部展开） */
     .ovs, .mcap, .fdb { display: none; }
     @media (max-width: 980px) {
@@ -530,6 +549,7 @@ const state = {
   plat: 'all', loot: store.get('loot', false),
   price: store.get('price', 0), disc: store.get('disc', 0), rate: store.get('rate', 0),
   sort: store.get('sort', 'rank'), lowOnly: store.get('lowOnly', false), shown: 60,
+  awF: { show: '', st: '', sort: '', ...store.get('awF', {}) },   // 历年获奖的筛选
   wish: store.get('wish', []), open: {},   // 想买清单（只存这个浏览器）；窄屏展开的区块
 };
 
@@ -700,7 +720,8 @@ const oneSeries = list => { const seen = new Set(); return list.filter(x => { co
 const wished = x => state.wish.some(w => same(w, x));
 const live = x => !x.end || ms(x.end) > Date.now();
 function wishItems() {
-  const lists = Object.entries(DATA.ps_hk || {}).filter(([k, v]) => k !== 'deals' && Array.isArray(v)).flatMap(([, v]) => v);
+  const lists = Object.entries(DATA.ps_hk || {}).filter(([k, v]) => k !== 'deals' && Array.isArray(v)).flatMap(([, v]) => v)
+    .concat(Object.values(AWG).map(g => g.x).filter(Boolean));
   return state.wish.map(w => {
     const ds = DEALS.filter(x => live(x) && same(w, x));
     const x = ds.find(d => d.id === w.id) || (ds.length ? pick(ds) : lists.find(l => l.id === w.id) || lists.find(l => same(w, l)));
@@ -867,6 +888,7 @@ function renderPsHome() {
     (freshTop.length ? sh('新开折扣', '近 3 天新进折扣或又降价的', '#ps/deal/fresh') + `<div class="jlist">${freshTop.map(psRow).join('')}</div>` : '') +
     (best.length ? sh('高分好价', '按评分、折扣力度和是否低价综合排', '#ps/deal/top') +
       `<div class="pgrid">${best.map(x => psCard(x, chgTag(x) ? `<span class="nw ${x.chg === 'cut' ? 't-cut' : 't-new'}">${chgTag(x)}</span>` : '')).join('')}</div>` : '') +
+    awHome() +
     (cap.length ? `<div class="panel mcap ${fold('cap', 'k0')}"><h4><span>百元内高分<small>${cap.length} 款</small></span>${fdb('cap')}</h4><div class="fdc">${cap.map(x => `<div class="kv" data-psi="${reg(x)}"><span>${esc(x.name)}</span><b class="num" style="white-space:nowrap">${x.mc} · ${hk(x.price)}</b></div>`).join('')}</div></div>` : '') +
     (soonTop.length ? sh('即将结束', '3 天内截止', '#ps/deal/soon') + `<div class="jlist">${soonTop.map(psRow).join('')}</div>` : '') +
     sh('PS Plus 会员专区', '', '#ps/plus/monthly') +
@@ -891,7 +913,117 @@ const PS_NOTE = {
   all: '同一款游戏的不同版本并成一条，留有中文、更便宜的；其余版本在详情里。',
   top: '评分取自 Metacritic 媒体分，只覆盖热门游戏。',
 };
+// ── 历年获奖：awards.json 是人工核对的获奖记录，ps_awards.json 是按商品编号取的港服价格（不按名字匹配）──
+let AW = null, AWG = {}, AWID = {};       // AWG：游戏 → {中文名, 商店条目 x, 获奖, 提名}；AWID：商品编号 → [游戏]
+const AW_MAIN = ['goty', 'narrative', 'art', 'action', 'aa', 'rpg', 'direction', 'score', 'indie', 'ps'];
+function awInit(st, prices) {
+  AW = st && st.events ? st : null; AWG = {}; AWID = {};
+  if (!AW) return;
+  for (const [key, g] of Object.entries(AW.games)) {
+    let x = g.ids && (prices.games || {})[key];
+    if (x) {
+      x = { ...x, url: psUrl(x.id) };
+      if (!live(x)) { Object.assign(x, { price: x.base, pct: 0, end: null, plus_price: null, lv: 0, since: null }); x.vars = (x.vars || []).map(v => ({ ...v, price: v.base, pct: 0 })); }   // 抓取后才到期的折扣
+      if (g.nomc) x.mc = null;            // Metacritic 上对到的是别的版本（最终幻想 XIV 的 2010 年初版）
+      (AWID[x.id] = AWID[x.id] || []).push(key);
+    }
+    AWG[key] = { key, ...g, x: x || null, wins: [], noms: [] };
+  }
+  for (const e of AW.events) for (const a of e.awards) {
+    AWG[a.g].wins.push({ show: e.show, year: e.year, k: a.k });
+    (a.nom || []).forEach(n => AWG[n].noms.push({ show: e.show, year: e.year }));
+  }
+  const rank = Object.keys(AW.cats);
+  for (const g of Object.values(AWG)) { g.wins.sort((a, b) => rank.indexOf(a.k) - rank.indexOf(b.k) || b.year - a.year); if (g.x) g.x.aw = awTxt(g); }
+}
+const awShow = s => AW.shows[s].name;
+const awLabel = w => `${awShow(w.show)} ${w.year} ${AW.cats[w.k]}`;
+const awNom = n => `${awShow(n.show)} ${n.year} 年度提名`;
+const awTxt = g => g.wins.length ? awLabel(g.wins[0]) + (g.wins.length > 1 ? ` 等 ${g.wins.length} 项` : '') : g.noms.length ? awNom(g.noms[0]) : '';
+const awChip = (t, top) => `<span class="${top ? 't-aw1' : 't-aw'}">${esc(t)}</span>`;
+const awScore = g => g.wins.reduce((s, w) => s + (w.k === 'goty' ? 12 : 1), 0) + g.noms.length * 5 + g.x.pct / 10;
+// 正在打折的获奖游戏：几个条目指向同一商品的（本体和它的扩展内容）只列一次
+function awSale(show = '') {
+  const seen = {};
+  for (const g of Object.values(AWG)) {
+    if (!g.x || !g.x.pct) continue;
+    const f = l => l.filter(w => !show || w.show === show), wins = f(g.wins), noms = f(g.noms);
+    if (!wins.length && !noms.length) continue;
+    const o = seen[g.x.id];
+    if (o) { o.wins = o.wins.concat(wins); o.noms = o.noms.concat(noms); } else seen[g.x.id] = { ...g, wins, noms };
+  }
+  return Object.values(seen).sort((a, b) => awScore(b) - awScore(a));
+}
+const awPf = g => g.x ? '' : g.ps ? '<span class="t-pf">有 PS 版，港服没找到在售</span>' : '<span class="t-pf">无 PS 版</span>';
+const awTags = x => [...(x.platforms || []).map(p => `<span class="t-pf">${esc(p)}</span>`), x.mc != null ? `<span class="t-mc ${scls(x.mc)}">MC ${x.mc}</span>` : '', x.zh ? '<span class="t-zh">中文</span>' : '',
+  x.preorder ? '<span class="t-pre">预购</span>' : '', x.catalog ? '<span class="t-cat">PS Plus 目录内</span>' : '', plusSave(x) ? `<span class="t-plus">${plusSave(x)}</span>` : '', lvTag(x)].join('');
+const awPrice = x => `<span><b class="jp num">${priceTxt(x)}</b>${x.pct ? `<s class="num">${hk(x.base)}</s>` : ''}</span><span class="jr">${x.end && x.pct ? `<small>${daysLeft(x.end)}</small>` : ''}${x.pct ? `<em class="jd">-${x.pct}%</em>` : ''}</span>`;
+function awRow(g, chips) {
+  const x = g.x, i = x ? reg(x) : -1;
+  return `<div class="panel jrow awr${x ? '' : ' no'}"${x ? ` data-psi="${i}"` : ''}><i class="jc cover" style="${ps(x?.cover)}">${x ? heart(x, i) : ''}</i>
+    <div class="jb"><div class="jn">${esc(g.cn)}</div>${g.cn !== g.key ? `<div class="jm" title="${esc(g.key)}">${esc(g.key)}</div>` : ''}<div class="jt">${chips}</div><div class="jt">${x ? awTags(x) : awPf(g)}</div>
+      ${g.note ? `<div class="vtip">${esc(g.note)}</div>` : ''}${x && varTip(x) ? `<div class="vtip">${varTip(x)}</div>` : ''}${x ? `<div class="jf">${awPrice(x)}</div>` : ''}</div></div>`;
+}
+const awCard = g => { const x = g.x, i = x ? reg(x) : -1;
+  return `<div class="pc${x ? '' : ' no'}"${x ? ` data-psi="${i}"` : ''}><i class="cover" style="${ps(x?.poster || x?.cover)}">${x ? heart(x, i) : ''}${x?.pct ? `<em class="off">-${x.pct}%</em>` : ''}</i><b>${esc(g.cn)}</b>
+    ${x ? `<div class="pr"><b class="num">${priceTxt(x)}</b>${x.catalog ? '<span class="sub">目录内</span>' : ''}</div>` : `<div class="sub">${g.ps ? '港服没找到在售' : '无 PS 版'}</div>`}</div>`; };
+function awHero(g, chips) {
+  const x = g.x, i = x ? reg(x) : -1;
+  return `<div class="panel awg${x ? '' : ' no'}"${x ? ` data-psi="${i}"` : ''}><i class="cover" style="${ps(x?.poster || x?.cover)}">${x ? heart(x, i) : ''}</i><div class="bd"><div class="jt">${chips}</div><h4>${esc(g.cn)}</h4>${g.cn !== g.key ? `<small>${esc(g.key)}</small>` : ''}
+    <div class="jt">${x ? awTags(x) : awPf(g)}</div>${g.note ? `<div class="vtip">${esc(g.note)}</div>` : ''}${x && varTip(x) ? `<div class="vtip">${varTip(x)}</div>` : ''}${x ? `<div class="psp">${awPrice(x)}</div>` : ''}</div></div>`;
+}
+function awHome() {
+  if (!AW) return '';
+  const l = awSale(), y = AW.events[0].year;
+  return l.length ? sh('获奖游戏正在打折', 'TGA 和金摇杆历年获奖、年度游戏提名', '#ps/awards/sale', `全部 ${l.length} 款 →`) + `<div class="prow">${oneSeries(l.map(g => ({ ...g.x, name: g.cn, en: g.key, g }))).slice(0, 12).map(({ g }) => {
+      const i = reg(g.x); return `<div class="pc" data-psi="${i}"><i class="cover" style="${ps(g.x.poster || g.x.cover)}">${heart(g.x, i)}<em class="off">-${g.x.pct}%</em></i><b>${esc(g.cn)}</b><div class="pr"><b class="num">${priceTxt(g.x)}</b><s class="num">${hk(g.x.base)}</s></div><div class="sub">🏆 ${esc(awTxt(g))}</div></div>`; }).join('')}</div>`
+    + `<a class="panel wline" style="margin-top:12px" href="#ps/awards/${y}"><span>🏆 历年获奖：TGA、金摇杆 ${AW.events[AW.events.length - 1].year}–${y}</span><span>查看 →</span></a>`
+    : `<a class="panel wline" style="margin-top:24px" href="#ps/awards/${y}"><span>🏆 历年获奖：TGA、金摇杆 ${AW.events[AW.events.length - 1].year}–${y}</span><span>查看 →</span></a>`;
+}
+const AW_ST = [['', 'PS 状态不限'], ['ps', '有 PS 版'], ['buy', '港服在售'], ['sale', '正在打折'], ['cat', 'PS Plus 目录内']];
+const awOk = g => { const st = state.awF.st; return !st || !!(st === 'ps' ? g.ps : st === 'buy' ? g.x : st === 'sale' ? g.x?.pct : g.x?.catalog); };
+function renderAwards(sub) {
+  REG = [];
+  const V = psLayer().view, head = '<div class="lhead"><button class="back" id="psBack" title="返回">‹</button><h2>历年获奖</h2></div>';
+  if (!AW) { V.innerHTML = head + '<div class="panel empty">获奖数据没读到，刷新再试</div>'; return; }
+  const F = state.awF, years = [...new Set(AW.events.map(e => e.year))], mode = sub === 'sale' ? 'sale' : AW.cats[sub] ? 'cat' : 'year', year = years.includes(+sub) ? +sub : years[0];
+  const evs = AW.events.filter(e => !F.show || e.show === F.show), sel = (k, name, o) => `<select class="sel" data-awf="${k}" aria-label="${name}">${o.map(([v, l]) => `<option value="${v}" ${F[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const tab = (h, n, on) => `<a class="${on ? 'on' : ''}" href="#ps/awards/${h}">${n}</a>`;
+  const src = e => `来源：${e.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('、')}`;
+  const noms = a => { const l = (a.nom || []).map(n => AWG[n]).filter(awOk); return l.length ? `<div class="awn"><h4>年度游戏提名</h4><div class="prow">${l.map(awCard).join('')}</div></div>` : ''; };
+  let body = '', n = 0;
+  if (mode === 'year') {
+    body = evs.filter(e => e.year === year).map(e => {
+      const by = new Map(); e.awards.forEach(a => by.set(a.g, [...(by.get(a.g) || []), a]));
+      const goty = e.awards.find(a => a.k === 'goty'), chips = l => l.map(a => awChip(AW.cats[a.k] + (a.who ? ` · ${a.who.replace(/（.*$/, '')}` : ''), a.k === 'goty')).join('');
+      const rows = [...by].filter(([g]) => g !== goty.g && awOk(AWG[g])).sort((a, b) => b[1].length - a[1].length), top = awOk(AWG[goty.g]);
+      n += rows.length + top;
+      const nm = noms(goty);
+      return `<div class="awh"><h3>${awShow(e.show)} ${e.year}</h3><small>${esc(AW.shows[e.show].full)} · ${src(e)}</small></div>` + (top ? awHero(AWG[goty.g], chips(by.get(goty.g))) : '') + nm
+        + (rows.length ? `<div class="jlist"${nm ? '' : ' style="margin-top:12px"'}>${rows.map(([g, l]) => awRow(AWG[g], chips(l))).join('')}</div>` : top || nm ? '' : '<div class="panel empty">这一届没有符合筛选条件的游戏</div>');
+    }).join('');
+  } else if (mode === 'cat') {
+    const got = evs.flatMap(e => e.awards.filter(a => a.k === sub).map(a => ({ e, a })));
+    if (sub === 'goty') body = years.map(y => { const l = got.filter(r => r.e.year === y), w = l.filter(r => awOk(AWG[r.a.g])), nm = l.map(r => noms(r.a)).join(''); n += w.length;
+      return w.length || nm ? `<div class="awh"><h3>${y}</h3></div><div class="jlist">${w.map(({ e, a }) => awRow(AWG[a.g], awChip(`${awShow(e.show)} 年度游戏`, true))).join('')}</div>${nm}` : ''; }).join('');
+    else { const l = got.filter(r => awOk(AWG[r.a.g])); n = l.length; body = `<div class="jlist">${l.map(({ e, a }) => awRow(AWG[a.g], awChip(`${awShow(e.show)} ${e.year}`, true) + (a.who ? awChip(a.who) : ''))).join('')}</div>`; }
+  } else {
+    const l = awSale(F.show).filter(g => F.st !== 'cat' || g.x.catalog), k = F.sort; n = l.length;
+    if (k === 'pct') l.sort((a, b) => b.x.pct - a.x.pct); if (k === 'price') l.sort((a, b) => a.x.price - b.x.price); if (k === 'end') l.sort((a, b) => (a.x.end || '9').localeCompare(b.x.end || '9'));
+    body = `<div class="jlist">${l.map(g => { const c = [...g.wins.map(w => [awLabel(w), w.k === 'goty']), ...g.noms.map(m => [awNom(m), false])]; return awRow(g, c.slice(0, 3).map(c => awChip(...c)).join('') + (c.length > 3 ? awChip(`共 ${c.length} 项`) : '')); }).join('')}</div>`;
+  }
+  V.innerHTML = head + `<div class="jbar"><div class="jsubs">${tab(years[0], '按年份', mode === 'year')}${tab('goty', '按奖项', mode === 'cat')}${tab('sale', `得奖又在打折<small>${awSale().length}</small>`, mode === 'sale')}</div></div>
+    ${mode === 'year' ? `<div class="jsubs" id="awSub">${years.map(y => tab(y, y, y === year)).join('')}</div>` : mode === 'cat' ? `<div class="jsubs" id="awSub">${AW_MAIN.map(k => tab(k, AW.cats[k], k === sub)).join('')}</div>` : ''}
+    <div class="awf">${mode === 'cat' ? `<select class="sel" id="awCat" aria-label="奖项">${Object.entries(AW.cats).map(([k, c]) => `<option value="${k}" ${k === sub ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
+      ${sel('show', '典礼', [['', 'TGA 和金摇杆'], ...Object.entries(AW.shows).map(([k, v]) => [k, `只看 ${v.name}`])])}${sel('st', 'PS 状态', mode === 'sale' ? AW_ST.filter(([k]) => !k || k === 'cat') : AW_ST)}
+      ${mode === 'sale' ? sel('sort', '排序', [['', '按获奖分量'], ['pct', '按折扣'], ['price', '按价格'], ['end', '按剩余时间']]) : ''}<span class="cnt">${n} 款</span></div>
+    ${n || body.includes('class="pc') ? body : '<div class="panel empty">没有符合条件的游戏</div>'}
+    <div class="panel aws">获奖记录以维基百科为底，和官网或媒体名单逐条比对，${esc(AW.checked)} 核对。金摇杆的提名名单维基百科没有收录，这里只列 TGA 的年度游戏提名。电竞、人物、预告片等不针对游戏本身的奖项没有收录。港服价格按商品编号对应，取几个版本里最便宜的；对不上的不显示价格。</div>`;
+  const on = $('#awSub .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 60;
+}
+
 function renderPsList(group, sub) {
+  if (group === 'awards') return renderAwards(sub);
   const g = PS_GROUPS[group] || PS_GROUPS.deal;
   if (!g[1].some(([k]) => k === sub)) sub = g[1][0][0];
   REG = [];
@@ -1024,7 +1156,8 @@ function psSheet() {
         ${plusSave(x) ? `<span class="pp">PS Plus ${plusSave(x)}</span>` : ''}${x.end ? `<span class="muted">${daysLeft(x.end)} · ${mdhm(x.end)} 截止</span>` : ''}</div>
       ${ed0 && (ed0.low30 || ed0.launch) || hist ? `<div class="phist">${spark(hist)}<span>${[ed0?.low30 ? '近 30 天最低 ' + esc(ed0.low30) : '', ed0?.launch ? '首发价 ' + esc(ed0.launch) : '',
         hist ? `本站记录${x.days ? ` ${x.days} 天` : '刚开始'}，最低 ${hk(Math.min(...Object.values(hist)))}` : ''].filter(Boolean).join(' · ')}</span></div>` : ''}
-      ${(x.vars || []).length ? `<h5>其他版本<small>平台、语言或内容不同，买前看清</small></h5><div class="vars">${x.vars.map(v => `<a href="${psUrl(v.id)}" target="_blank" rel="noopener"><span>${esc([v.name && v.name !== x.name ? v.name : '', (v.platforms || []).join('/'), v.lang || (v.zh ? '中文' : '')].filter(Boolean).join(' · ') || '商店未注明语言')}</span><b class="num">${hk(v.price)} · -${v.pct}%</b></a>`).join('')}</div>` : ''}
+      ${(AWID[x.id] || []).length ? `<h5>获奖记录<a href="#ps/awards/goty">历年获奖 →</a></h5><div class="jt">${AWID[x.id].map(k => AWG[k]).flatMap((g, i) => [...g.wins.map(w => awChip((i ? g.cn + '：' : '') + awLabel(w), w.k === 'goty')), ...g.noms.map(m => awChip((i ? g.cn + '：' : '') + awNom(m)))]).join('')}</div>` : ''}
+      ${(x.vars || []).length ? `<h5>其他版本<small>平台、语言或内容不同，买前看清</small></h5><div class="vars">${x.vars.map(v => `<a href="${psUrl(v.id)}" target="_blank" rel="noopener"><span>${esc([v.name && v.name !== x.name ? v.name : '', (v.platforms || []).join('/'), v.lang || (v.zh ? '中文' : '')].filter(Boolean).join(' · ') || '商店未注明语言')}</span><b class="num">${hk(v.price)}${v.pct ? ` · -${v.pct}%` : ''}</b></a>`).join('')}</div>` : ''}
       ${info.length ? `<div class="psi">${info.map(([k, v]) => `<div><small>${k}</small><b title="${esc(v)}">${esc(v)}</b></div>`).join('')}</div>` : ''}
       ${desc ? `<h5>游戏介绍</h5><p class="psd ${psFold && desc.length > 160 ? 'fold' : ''}">${esc(desc)}</p>${desc.length > 160 ? `<button class="unfold" data-psfold>${psFold ? '展开全部' : '收起'}</button>` : ''}` : ''}
       ${m?.critic?.length ? `<h5>媒体评测<a href="${esc(m.url)}critic-reviews/" target="_blank" rel="noopener">全部 ${m.count || ''} 篇 →</a></h5>
@@ -1130,6 +1263,8 @@ document.addEventListener('change', ev => {
   const t = ev.target, map = { fSort: 'sort', fPrice: 'price', fDisc: 'disc', fRate: 'rate' };
   if (map[t.id]) { const k = map[t.id]; state[k] = k === 'sort' ? t.value : Number(t.value); store.set(k, state[k]); state.shown = 60; renderSteam(); }
   if (t.dataset.psf) { state.psF = { ...state.psF, [t.dataset.psf]: t.value === '0' ? '' : t.value }; store.set('psF', state.psF); state.psShown = 30; renderPs(); }
+  if (t.dataset.awf) { state.awF = { ...state.awF, [t.dataset.awf]: t.value }; store.set('awF', state.awF); renderPs(); }
+  if (t.id === 'awCat') location.hash = '#ps/awards/' + t.value;
   if (t.id === 'psSort') { state.psSort = t.value; store.set('psSort', t.value); state.psShown = 30; renderPs(); }
   if (t.id === 'fLow') { state.lowOnly = t.checked; store.set('lowOnly', state.lowOnly); state.shown = 60; renderSteam(); }
 });
@@ -1147,10 +1282,11 @@ async function load() {
   const btn = $('#reloadBtn'); btn.classList.add('spin');
   try {
     const get = f => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
-    const [d, more] = await Promise.all([get('data.json'), get('ps_deals.json').catch(e => (console.error('[PS] ps_deals.json 读取失败', e), {}))]);
+    const opt = f => get(f).catch(e => (console.error(`[PS] ${f} 读取失败`, e), {}));
+    const [d, more, aw, awp] = await Promise.all([get('data.json'), ...['ps_deals.json', 'awards.json', 'ps_awards.json'].map(opt)]);
     DATA = d; detailP = DETAIL = HIST = null;
     DEALS = [...((d.ps_hk || {}).deals || []), ...(more.deals || [])].filter(x => x.pct > 0 && live(x)).map(x => ({ ...x, url: x.url || psUrl(x.id) }));   // 两次抓取之间到期的不再显示
-    linkVars(DEALS); ALL = uniq(DEALS);
+    linkVars(DEALS); ALL = uniq(DEALS); awInit(aw, awp);
     const u = new Date(DATA.updated);
     $('#updated').textContent = `更新于 ${u.getMonth() + 1}/${u.getDate()} ${String(u.getHours()).padStart(2, '0')}:${String(u.getMinutes()).padStart(2, '0')}`;
     render();
